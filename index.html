@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Will you be my Valentine?</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root{
+      --bg1:#ffd6e7;
+      --bg2:#ffeef6;
+      --card:#ffffffcc;
+      --yes:#ff3b7a;
+      --yesHover:#ff1f68;
+      --shadow: rgba(0,0,0,.16);
+      --text:#1f2937;
+    }
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      min-height:100svh;
+      display:grid;
+      place-items:center;
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow:hidden;
+      padding:16px;
+      color: var(--text);
+    }
+
+    /* Floating emoji layer (single hearts + bananas) */
+    .float-layer{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      overflow:hidden;
+    }
+    .float-emoji{
+      position:absolute;
+      bottom:-60px;
+      font-size: 20px;
+      line-height: 1;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 10px 12px rgba(0,0,0,.12));
+      animation-name: floatUp;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      opacity: 0;
+    }
+    @keyframes floatUp{
+      0%   { transform: translateY(0) translateX(0) rotate(0deg) scale(.95); opacity:0; }
+      10%  { opacity:.85; }
+      100% { transform: translateY(-120vh) translateX(var(--drift)) rotate(var(--spin)) scale(1.15); opacity:0; }
+    }
+
+    #confettiCanvas{
+      position:fixed;
+      inset:0;
+      width:100vw;
+      height:100vh;
+      pointer-events:none;
+      z-index:9999;
+    }
+
+    .card{
+      position:relative;
+      z-index:1;
+      width:min(760px, 92vw);
+      padding:28px 22px 22px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border-radius: 26px;
+      text-align:center;
+      box-shadow: 0 20px 70px var(--shadow);
+      border: 1px solid rgba(255,255,255,.5);
+      overflow:hidden;
+      animation: heartbeat 2.2s ease-in-out infinite;
+    }
+
+    .card::after{
+      content:"";
+      position:absolute;
+      inset:-40%;
+      background: linear-gradient(120deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%);
+      transform: rotate(10deg);
+      animation: sweep 4.6s ease-in-out infinite;
+      pointer-events:none;
+    }
+    @keyframes sweep{
+      0%, 55% { transform: translateX(-30%) rotate(10deg); opacity:0; }
+      70%     { opacity:.55; }
+      100%    { transform: translateX(30%) rotate(10deg); opacity:0; }
+    }
+
+    @keyframes heartbeat{
+      0%, 100% { transform: scale(1); }
+      10% { transform: scale(1.01); }
+      20% { transform: scale(1); }
+      30% { transform: scale(1.015); }
+      40% { transform: scale(1); }
+    }
+
+    .art{
+      width:min(260px, 80vw);
+      margin:0 auto 10px;
+      display:block;
+      filter: drop-shadow(0 12px 16px rgba(0,0,0,.14));
+    }
+
+    h1{
+      font-size: clamp(26px, 4vw, 46px);
+      margin: 12px 0 6px;
+      line-height:1.05;
+      letter-spacing:-.02em;
+      text-transform: lowercase;
+      background: linear-gradient(90deg, #ff1f68, #ff8fb3, #ff1f68);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 3.2s linear infinite;
+      background-size: 200% 100%;
+    }
+    @keyframes shimmer{
+      0%{ background-position: 0% 50%; }
+      100%{ background-position: 200% 50%; }
+    }
+
+    .sub{
+      margin: 0 0 16px;
+      font-size: 14px;
+      opacity: .75;
+    }
+
+    .button-zone{
+      position:relative;
+      width:min(560px, 92%);
+      height: 170px;
+      margin: 0 auto;
+      touch-action:none;
+    }
+
+    button{
+      position:absolute;
+      top:50%;
+      transform: translateY(-50%);
+      padding: 16px 26px;
+      font-size: 18px;
+      font-weight: 900;
+      border-radius: 999px;
+      border:none;
+      cursor:pointer;
+      box-shadow: 0 12px 26px rgba(0,0,0,.14);
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, background .12s ease, filter .12s ease;
+    }
+
+    #yesBtn{
+      left: 18%;
+      background: var(--yes);
+      color:#fff;
+    }
+    #yesBtn:hover{
+      background: var(--yesHover);
+      filter: brightness(1.02);
+      transform: translateY(-50%) scale(1.03);
+    }
+
+    #noBtn{
+      left: 62%;
+      background:#e5e7eb;
+      color:#111827;
+    }
+    #noBtn.shake{
+      animation: shake .25s ease-in-out 1;
+    }
+    @keyframes shake{
+      0%{ transform: translateY(-50%) translateX(0); }
+      25%{ transform: translateY(-50%) translateX(-6px); }
+      50%{ transform: translateY(-50%) translateX(6px); }
+      75%{ transform: translateY(-50%) translateX(-4px); }
+      100%{ transform: translateY(-50%) translateX(0); }
+    }
+
+    .hint{
+      margin-top: 8px;
+      font-size: 13px;
+      opacity: .75;
+    }
+
+    .result{
+      display:none;
+      margin-top: 18px;
+      animation: pop .35s ease;
+    }
+    .result h2{
+      font-size: clamp(30px, 4.5vw, 48px);
+      margin: 10px 0 6px;
+    }
+    .note{
+      margin: 0 auto 12px;
+      max-width: 46ch;
+      font-size: 15px;
+      opacity: .85;
+    }
+
+    .actions{
+      display:flex;
+      gap:10px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top: 10px;
+    }
+    .mini{
+      position:static;
+      transform:none;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      border-radius: 999px;
+      box-shadow: 0 10px 22px rgba(0,0,0,.12);
+      background:#111827;
+      color:#fff;
+    }
+    .mini.secondary{
+      background:#ffffff;
+      color:#111827;
+      border:1px solid rgba(0,0,0,.08);
+    }
+
+    .fireworks{
+      width:min(380px, 90vw);
+      margin: 8px auto 0;
+      display:block;
+      border-radius: 14px;
+      box-shadow: 0 16px 46px rgba(0,0,0,.18);
+    }
+
+    @keyframes pop{
+      from{ transform: scale(.96); opacity:0; }
+      to{ transform: scale(1); opacity:1; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  <div class="float-layer" id="floatLayer"></div>
+
+  <main class="card" role="main" aria-label="Valentine card">
+    <svg class="art" viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8caa6"/>
+      <stop offset="1" stop-color="#f1a676"/>
+    </linearGradient>
+
+    <linearGradient id="furDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eaa174"/>
+      <stop offset="1" stop-color="#d9895d"/>
+    </linearGradient>
+
+    <linearGradient id="heartGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff5c8a"/>
+      <stop offset="1" stop-color="#ff1f68"/>
+    </linearGradient>
+
+    <filter id="softShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000" flood-opacity=".18"/>
+    </filter>
+  </defs>
+
+  <!-- HEART BALLOON -->
+  <g filter="url(#softShadow)">
+    <path
+      d="M250 38
+         C250 26 264 20 274 28
+         C284 20 298 26 298 38
+         C298 58 274 68 274 82
+         C274 68 250 58 250 38Z"
+      fill="url(#heartGrad)"
+    />
+    <path d="M274 82 C274 98 268 112 256 124" fill="none" stroke="#ff1f68" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+    <circle cx="256" cy="124" r="3" fill="#ff1f68" opacity=".65"/>
+  </g>
+
+  <!-- BEAR -->
+  <g filter="url(#softShadow)">
+    <!-- ears -->
+    <circle cx="118" cy="70" r="24" fill="url(#fur)"/>
+    <circle cx="232" cy="70" r="24" fill="url(#fur)"/>
+    <circle cx="118" cy="72" r="14" fill="#f2b48a" opacity=".9"/>
+    <circle cx="232" cy="72" r="14" fill="#f2b48a" opacity=".9"/>
+
+    <!-- head -->
+    <circle cx="175" cy="108" r="62" fill="url(#fur)"/>
+
+    <!-- body -->
+    <path
+      d="M108 160
+         C108 132 132 118 175 118
+         C218 118 242 132 242 160
+         C242 198 214 220 175 220
+         C136 220 108 198 108 160Z"
+      fill="url(#fur)"
+    />
+
+    <!-- paws -->
+    <ellipse cx="132" cy="188" rx="22" ry="16" fill="url(#furDark)" opacity=".95"/>
+    <ellipse cx="218" cy="188" rx="22" ry="16" fill="url(#furDark)" opacity=".95"/>
+
+    <!-- snout -->
+    <ellipse cx="175" cy="122" rx="34" ry="26" fill="#ffd9c3" opacity=".95"/>
+
+    <!-- eyes -->
+    <circle cx="152" cy="105" r="6.5" fill="#111827"/>
+    <circle cx="198" cy="105" r="6.5" fill="#111827"/>
+    <circle cx="150" cy="103" r="2" fill="#ffffff" opacity=".9"/>
+    <circle cx="196" cy="103" r="2" fill="#ffffff" opacity=".9"/>
+
+    <!-- cheeks -->
+    <ellipse cx="142" cy="128" rx="10" ry="7" fill="#ff7aa2" opacity=".45"/>
+    <ellipse cx="208" cy="128" rx="10" ry="7" fill="#ff7aa2" opacity=".45"/>
+
+    <!-- nose -->
+    <path
+      d="M175 116
+         C167 116 162 121 162 128
+         C162 138 175 142 175 151
+         C175 142 188 138 188 128
+         C188 121 183 116 175 116Z"
+      fill="#ff5c8a"
+      opacity=".95"
+    />
+
+    <!-- smile -->
+    <path d="M166 148 C170 154 180 154 184 148" fill="none" stroke="#8b3d57" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+  </g>
+</svg>
+
+    <h1 id="title">Claudia will you be my valentine?</h1>
+    <p class="sub" id="sub">Be honest… but choose wisely 😌</p>
+
+    <section class="button-zone" id="zone" aria-label="Answer buttons">
+      <button id="yesBtn" aria-label="Yes">Yes 💘</button>
+      <button id="noBtn" aria-label="No">No 😅</button>
+    </section>
+
+    <div class="hint" id="hint">“No” is feeling shy today 😈</div>
+
+    <section class="result" id="result" aria-live="polite">
+      <h2>YAY! 🎉</h2>
+      <p class="note" id="note"></p>
+
+      <img
+        class="fireworks"
+        src="https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif"
+        alt="Fireworks"
+      />
+
+      <div class="actions">
+        <button class="mini" id="saveBtn">Save this moment</button>
+        <button class="mini secondary" id="againBtn">Again</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const zone = document.getElementById("zone");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const result = document.getElementById("result");
+    const hint = document.getElementById("hint");
+    const sub = document.getElementById("sub");
+    const note = document.getElementById("note");
+    const saveBtn = document.getElementById("saveBtn");
+    const againBtn = document.getElementById("againBtn");
+    const title = document.getElementById("title");
+
+    // ---------- Floating emoji (single hearts + bananas) ----------
+    const floatLayer = document.getElementById("floatLayer");
+    const floatEmojis = ["❤️","❤️","❤️","💖","💘","🍌","🍌"]; // weighted mix
+
+    function spawnFloatEmojis(count = 24){
+      floatLayer.innerHTML = "";
+      for (let i=0; i<count; i++){
+        const el = document.createElement("div");
+        el.className = "float-emoji";
+        el.textContent = floatEmojis[Math.floor(Math.random()*floatEmojis.length)];
+
+        const left = Math.random() * 100;
+        const size = 16 + Math.random() * 20;     // emoji size
+        const dur  = 7 + Math.random() * 8;       // float speed
+        const delay = Math.random() * 4;
+
+        const drift = (Math.random() * 80 - 40).toFixed(0) + "px";
+        const spin  = (Math.random() * 80 - 40).toFixed(0) + "deg";
+
+        el.style.left = left + "vw";
+        el.style.fontSize = size + "px";
+        el.style.animationDuration = dur + "s";
+        el.style.animationDelay = delay + "s";
+        el.style.setProperty("--drift", drift);
+        el.style.setProperty("--spin", spin);
+
+        floatLayer.appendChild(el);
+      }
+    }
+    spawnFloatEmojis();
+
+    // ---------- Confetti ----------
+    const confettiCanvas = document.getElementById("confettiCanvas");
+
+    function resizeConfettiCanvas(){
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+      confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+      confettiCanvas.style.width = "100vw";
+      confettiCanvas.style.height = "100vh";
+    }
+
+    resizeConfettiCanvas();
+    window.addEventListener("resize", resizeConfettiCanvas);
+    window.addEventListener("orientationchange", () => setTimeout(resizeConfettiCanvas, 150));
+
+    const confettiInstance = confetti.create(confettiCanvas, { resize:false, useWorker:true });
+
+    function fullScreenConfetti(){
+      const end = Date.now() + 1600;
+
+      (function frame(){
+        confettiInstance({
+          particleCount: 14,
+          spread: 100,
+          startVelocity: 45,
+          ticks: 200,
+          origin: { x: Math.random(), y: Math.random() * 0.35 }
+        });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+
+      setTimeout(() => {
+        confettiInstance({
+          particleCount: 320,
+          spread: 160,
+          startVelocity: 62,
+          ticks: 240,
+          origin: { x: 0.5, y: 0.55 }
+        });
+      }, 320);
+    }
+
+    // ---------- YES grows as NO runs away ----------
+    let yesScale = 1;
+    function growYes(){
+      yesScale = Math.min(2.4, yesScale + 0.11);
+      yesBtn.style.transform = `translateY(-50%) scale(${yesScale})`;
+    }
+
+    // ---------- NO escalates ----------
+    let noLevel = 0;
+    const noTexts = [
+      "No 😅",
+      "Nope 🙃",
+      "Are you sure? 😳",
+      "Stoppp 😭",
+      "I’m shy 😈",
+      "Ok fine… maybe 😵‍💫"
+    ];
+
+    function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+    function moveNo(px, py){
+      const z = zone.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+
+      let dx = (b.left + b.width/2) - px;
+      let dy = (b.top + b.height/2) - py;
+      let mag = Math.hypot(dx, dy) || 1;
+      dx /= mag; dy /= mag;
+
+      const speed = 120 + noLevel * 22;
+      let newLeft = (b.left - z.left) + dx * speed;
+      let newTop  = (b.top  - z.top ) + dy * speed;
+
+      newLeft = clamp(newLeft, 0, z.width - b.width);
+      newTop  = clamp(newTop, 0, z.height - b.height);
+
+      noBtn.style.left = newLeft + "px";
+      noBtn.style.top  = newTop + "px";
+      noBtn.style.transform = "none";
+    }
+
+    function escalateNo(){
+      noLevel = Math.min(6, noLevel + 1);
+      noBtn.textContent = noTexts[Math.min(noTexts.length - 1, noLevel)];
+      noBtn.classList.add("shake");
+      setTimeout(() => noBtn.classList.remove("shake"), 220);
+
+      hint.textContent = [
+        "“No” is feeling shy today 😈",
+        "You’re getting warmer… 😏",
+        "This button is panicking 💀",
+        "Trust issues unlocked 😭",
+        "Okay okay… just click YES 😌",
+        "Alright… I surrender 😵‍💫"
+      ][Math.min(5, noLevel)];
+
+      growYes();
+    }
+
+    zone.addEventListener("pointermove", (e) => {
+      const b = noBtn.getBoundingClientRect();
+      const d = Math.hypot((b.left + b.width/2) - e.clientX, (b.top + b.height/2) - e.clientY);
+      const trigger = 150 - noLevel * 10;
+      if (d < trigger) moveNo(e.clientX, e.clientY);
+    });
+
+    noBtn.addEventListener("pointerenter", () => { escalateNo(); });
+
+    noBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      escalateNo();
+      const z = zone.getBoundingClientRect();
+      moveNo(z.left + Math.random() * z.width, z.top + Math.random() * z.height);
+    });
+
+    // ---------- YES click (NO SOUND) ----------
+    function loveMessage(){
+      const date = new Date().toLocaleString(undefined, { dateStyle:"full", timeStyle:"short" });
+      return `Officially Valentine’s ✅\n\nName: Claudia\nTime: ${date}\n\nMessage: I’m so happy you said YES 💖`;
+    }
+
+    yesBtn.addEventListener("click", () => {
+      zone.style.display = "none";
+      hint.style.display = "none";
+      sub.textContent = "You made the correct choice 😌";
+      result.style.display = "block";
+
+      note.textContent = "You just made someone’s day. Now come here 🥰";
+      title.textContent = "Claudia said YES 💘";
+
+      resizeConfettiCanvas();
+      fullScreenConfetti();
+
+      // more floaties after YES
+      spawnFloatEmojis(34);
+    });
+
+    // Save keepsake file (buttons have no emojis now)
+    saveBtn.addEventListener("click", () => {
+      const blob = new Blob([loveMessage()], { type:"text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "valentine-moment.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    againBtn.addEventListener("click", () => location.reload());
+
+    document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive:false });
+  </script>
+</body>
+</html>
